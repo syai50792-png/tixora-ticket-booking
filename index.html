@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TIXORA — Platform Tiket Konser Eksklusif</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- HEADER / NAVBAR -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#beranda" class="brand" onclick="navigateTo('home')">
+        <span class="brand-mark">
+          <i data-lucide="sparkles"></i>
+        </span>
+        <span class="brand-name">TIXORA</span>
+        <span class="brand-tag">PRIVÉ</span>
+      </a>
+
+      <nav class="nav-links">
+        <button class="nav-btn active" data-nav="home" onclick="navigateTo('home')" data-i18n="nav_explore">Jelajahi Konser</button>
+        <button class="nav-btn" data-nav="tickets" onclick="navigateTo('tickets')">
+          <span data-i18n="nav_my_tickets">Tiket Saya</span>
+          <span class="ticket-badge" id="ticketCountBadge">0</span>
+        </button>
+      </nav>
+
+      <div class="nav-actions">
+        <!-- Global Language Switcher -->
+        <div class="lang-selector-wrap">
+          <i data-lucide="globe" class="lang-icon"></i>
+          <select id="languageSelect" aria-label="Pilih Bahasa" onchange="changeLanguage(this.value)"></select>
+        </div>
+
+        <!-- Currency Badge -->
+        <div class="currency-pill" title="Mata Uang Resmi Indonesia">
+          <span class="flag-id">🇮🇩</span>
+          <span>IDR (Rp)</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN VIEW: HOME / EXPLORE -->
+  <main id="view-home">
+    <!-- HERO SECTION -->
+    <section class="hero" id="beranda">
+      <div class="hero-backdrop"></div>
+      <div class="container hero-content">
+        <div class="hero-badge">
+          <i data-lucide="crown"></i>
+          <span data-i18n="hero_badge">PENGALAMAN KONSER KELAS DUNIA</span>
+        </div>
+        <h1 class="hero-title" data-i18n="hero_title">
+          Saksikan Momen Musik Paling Ikonik Secara Langsung
+        </h1>
+        <p class="hero-subtitle" data-i18n="hero_subtitle">
+          Akses resmi tiket VVIP, kursi prioritas, dan festival musik internasional dengan pembayaran instan Rupiah & E-Ticket QR terenkripsi.
+        </p>
+
+        <!-- SEARCH & FILTER BAR -->
+        <div class="search-panel glass-card">
+          <div class="search-field">
+            <i data-lucide="search"></i>
+            <input type="text" id="searchInput" placeholder="Cari artis, tur dunia, atau venue..." oninput="filterConcerts()" />
+          </div>
+          <div class="search-divider"></div>
+          <div class="search-field">
+            <i data-lucide="map-pin"></i>
+            <select id="cityFilter" onchange="filterConcerts()">
+              <option value="ALL" data-i18n="filter_all_cities">Semua Kota</option>
+              <option value="Jakarta">Jakarta</option>
+              <option value="Bali">Bali</option>
+              <option value="Surabaya">Surabaya</option>
+              <option value="Bandung">Bandung</option>
+            </select>
+          </div>
+          <div class="search-divider"></div>
+          <div class="search-field">
+            <i data-lucide="music"></i>
+            <select id="genreFilter" onchange="filterConcerts()">
+              <option value="ALL" data-i18n="filter_all_genres">Semua Genre</option>
+              <option value="Pop">Pop & Stadium</option>
+              <option value="Orchestra">Simfoni & Orkestra</option>
+              <option value="Electronic">Electronic & Festival</option>
+              <option value="R&B">R&B / Soul</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FEATURED CONCERTS GRID -->
+    <section class="concerts-section container">
+      <div class="section-header">
+        <div>
+          <span class="eyebrow" data-i18n="section_eyebrow">KURASI EKSKLUSIF 2026</span>
+          <h2 class="section-title" data-i18n="section_title">Konser Pilihan Utama</h2>
+        </div>
+        <div class="result-counter" id="resultCounter">Menampilkan 6 konser</div>
+      </div>
+
+      <div class="concert-grid" id="concertGrid"></div>
+    </section>
+  </main>
+
+  <!-- VIEW: MY TICKETS -->
+  <main id="view-tickets" class="hidden container tickets-view">
+    <div class="section-header">
+      <div>
+        <span class="eyebrow" data-i18n="wallet_eyebrow">DOMPET DIGITAL TIXORA</span>
+        <h2 class="section-title" data-i18n="wallet_title">E-Ticket & QR Code Saya</h2>
+      </div>
+      <button class="btn-outline" onclick="navigateTo('home')">
+        <i data-lucide="arrow-left"></i>
+        <span data-i18n="btn_back_explore">Cari Konser Lain</span>
+      </button>
+    </div>
+
+    <div id="myTicketsContainer" class="tickets-list"></div>
+  </main>
+
+  <!-- MODAL: CONCERT DETAIL, SEAT SELECTION & CHECKOUT -->
+  <div id="bookingModal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-container glass-card">
+      <button class="modal-close" onclick="closeBookingModal()" aria-label="Tutup">
+        <i data-lucide="x"></i>
+      </button>
+
+      <!-- Step Indicator -->
+      <div class="stepper">
+        <div class="step active" id="step-ind-1">
+          <span class="step-num">1</span>
+          <span data-i18n="step_1">Pilih Kategori & Kursi</span>
+        </div>
+        <div class="step-line"></div>
+        <div class="step" id="step-ind-2">
+          <span class="step-num">2</span>
+          <span data-i18n="step_2">Data & Pembayaran</span>
+        </div>
+        <div class="step-line"></div>
+        <div class="step" id="step-ind-3">
+          <span class="step-num">3</span>
+          <span data-i18n="step_3">E-Ticket QR Code</span>
+        </div>
+      </div>
+
+      <!-- STEP 1: EVENT INFO & INTERACTIVE STAGE MAP -->
+      <div id="bookingStep1" class="modal-body">
+        <div class="event-banner" id="modalEventBanner"></div>
+
+        <div class="booking-layout">
+          <!-- Interactive Stage Map -->
+          <div class="stage-box">
+            <h3 class="sub-heading">
+              <i data-lucide="layout-grid"></i>
+              <span data-i18n="stage_map_title">Denah Panggung Interaktif</span>
+            </h3>
+            <p class="muted-text" data-i18n="stage_map_hint">Klik zona pada denah atau pilih kategori tiket di samping.</p>
+
+            <div class="stage-visual">
+              <div class="main-stage">MAIN STAGE • 360° SOUND</div>
+              <div class="zone-block zone-vvip" data-zone="VVIP" onclick="selectTier('VVIP')">
+                <span>VVIP ROYAL LOUNGE</span>
+                <small>Front Row + Soundcheck</small>
+              </div>
+              <div class="zone-block zone-vip" data-zone="VIP" onclick="selectTier('VIP')">
+                <span>VIP GOLD STANDING / TRIBUNE</span>
+                <small>Fast Track Entry</small>
+              </div>
+              <div class="zone-row">
+                <div class="zone-block zone-cat1" data-zone="CAT 1" onclick="selectTier('CAT 1')">
+                  <span>CAT 1 FESTIVAL</span>
+                </div>
+                <div class="zone-block zone-cat2" data-zone="CAT 2" onclick="selectTier('CAT 2')">
+                  <span>CAT 2 TRIBUNE</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tier Selection & Quantity -->
+          <div class="tier-box">
+            <h3 class="sub-heading">
+              <i data-lucide="ticket"></i>
+              <span data-i18n="select_tier_title">Kategori Tiket (IDR)</span>
+            </h3>
+            <div id="tierList" class="tier-list"></div>
+
+            <div class="qty-control">
+              <span data-i18n="ticket_qty">Jumlah Tiket</span>
+              <div class="qty-buttons">
+                <button type="button" onclick="updateQty(-1)">−</button>
+                <span id="qtyDisplay">1</span>
+                <button type="button" onclick="updateQty(1)">+</button>
+              </div>
+            </div>
+
+            <!-- Promo Code -->
+            <div class="promo-box">
+              <input type="text" id="promoInput" placeholder="Kode promo (coba: TIXORA10)" />
+              <button type="button" class="btn-secondary" onclick="applyPromo()" data-i18n="btn_apply">Terapkan</button>
+            </div>
+            <p id="promoFeedback" class="promo-msg"></p>
+
+            <!-- Summary -->
+            <div class="price-summary">
+              <div class="price-row">
+                <span data-i18n="subtotal">Subtotal Tiket</span>
+                <span id="summarySubtotal">Rp 0</span>
+              </div>
+              <div class="price-row">
+                <span data-i18n="service_fee">Biaya Layanan & Pajak (10%)</span>
+                <span id="summaryFee">Rp 0</span>
+              </div>
+              <div class="price-row discount-row hidden" id="discountRow">
+                <span data-i18n="discount">Diskon Promo (10%)</span>
+                <span id="summaryDiscount">- Rp 0</span>
+              </div>
+              <div class="price-row total-row">
+                <span data-i18n="total_payment">Total Pembayaran</span>
+                <span id="summaryTotal" class="gold-text">Rp 0</span>
+              </div>
+            </div>
+
+            <button class="btn-primary w-full" onclick="goToStep(2)" data-i18n="btn_continue_pay">
+              Lanjut ke Pembayaran
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2: BUYER INFO & PAYMENT METHOD -->
+      <div id="bookingStep2" class="modal-body hidden">
+        <div class="booking-layout">
+          <div class="form-box">
+            <h3 class="sub-heading">
+              <i data-lucide="user-check"></i>
+              <span data-i18n="buyer_details">Data Pemegang Tiket</span>
+            </h3>
+            <div class="form-group">
+              <label data-i18n="full_name">Nama Lengkap (Sesuai KTP/Paspor)</label>
+              <input type="text" id="buyerName" placeholder="Contoh: Arya Pratama" required />
+            </div>
+            <div class="form-group">
+              <label data-i18n="email_addr">Alamat Email (Pengiriman E-Ticket)</label>
+              <input type="email" id="buyerEmail" placeholder="arya.pratama@email.com" required />
+            </div>
+            <div class="form-group">
+              <label data-i18n="phone_num">Nomor WhatsApp</label>
+              <input type="tel" id="buyerPhone" placeholder="+62 812 3456 7890" required />
+            </div>
+          </div>
+
+          <div class="payment-box">
+            <h3 class="sub-heading">
+              <i data-lucide="credit-card"></i>
+              <span data-i18n="payment_method">Metode Pembayaran Online</span>
+            </h3>
+
+            <div class="payment-methods" id="paymentMethods">
+              <label class="pay-option selected" onclick="selectPayment(this, 'QRIS Instan')">
+                <input type="radio" name="pay" checked />
+                <div>
+                  <strong>QRIS Instan (Semua E-Wallet & M-Banking)</strong>
+                  <small>Verifikasi otomatis dalam hitungan detik</small>
+                </div>
+                <span class="pay-badge">INSTAN</span>
+              </label>
+
+              <label class="pay-option" onclick="selectPayment(this, 'BCA Virtual Account')">
+                <input type="radio" name="pay" />
+                <div>
+                  <strong>Virtual Account Bank (BCA / Mandiri / BNI)</strong>
+                  <small>Transfer otomatis tanpa unggah bukti</small>
+                </div>
+              </label>
+
+              <label class="pay-option" onclick="selectPayment(this, 'Kartu Kredit / Debit Visa & Mastercard')">
+                <input type="radio" name="pay" />
+                <div>
+                  <strong>Kartu Kredit / Debit (3D Secure)</strong>
+                  <small>Visa, Mastercard, JCB, Amex</small>
+                </div>
+              </label>
+            </div>
+
+            <div class="price-summary compact">
+              <div class="price-row total-row">
+                <span data-i18n="total_payment">Total Tagihan</span>
+                <span id="step2Total" class="gold-text">Rp 0</span>
+              </div>
+            </div>
+
+            <div class="btn-group">
+              <button type="button" class="btn-outline" onclick="goToStep(1)" data-i18n="btn_back">Kembali</button>
+              <button type="button" class="btn-primary flex-1" id="payNowBtn" onclick="processPayment()">
+                <i data-lucide="shield-check"></i>
+                <span data-i18n="btn_pay_now">Bayar Sekarang</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3: DIGITAL E-TICKET WITH QR CODE -->
+      <div id="bookingStep3" class="modal-body hidden">
+        <div class="success-banner">
+          <div class="check-circle"><i data-lucide="check"></i></div>
+          <h3 data-i18n="payment_success">Pembayaran Berhasil & Tiket Terbit!</h3>
+          <p data-i18n="payment_success_desc">Tunjukkan QR Code di bawah ini pada gerbang masuk venue.</p>
+        </div>
+
+        <div id="issuedTicketPreview" class="eticket-wrapper"></div>
+
+        <div class="center-actions">
+          <button class="btn-outline" onclick="downloadTicketPrint()">
+            <i data-lucide="printer"></i>
+            <span data-i18n="btn_print">Cetak / Simpan PDF</span>
+          </button>
+          <button class="btn-primary" onclick="finishAndViewWallet()">
+            <i data-lucide="wallet"></i>
+            <span data-i18n="btn_view_wallet">Lihat di Tiket Saya</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <div class="brand">
+          <span class="brand-mark"><i data-lucide="sparkles"></i></span>
+          <span class="brand-name">TIXORA</span>
+        </div>
+        <p class="muted-text mt-2" data-i18n="footer_desc">
+          Platform tiket konser premium terpercaya dengan perlindungan anti-calo & validasi QR dinamis.
+        </p>
+      </div>
+      <div class="footer-meta">
+        <span>© 2026 TIXORA Entertainment Indonesia.</span>
+        <span>Official Currency: IDR (Rp) • Global Multilingual Support</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
